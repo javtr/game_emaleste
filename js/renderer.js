@@ -112,7 +112,7 @@ window.Bastion.Renderer = (() => {
     }
 
     function dibujarProgresoOleada(canvasWidth) {
-        const barW = 280;
+        const barW = Math.min(280, canvasWidth - 40);
         const barH = 8;
         const x = (canvasWidth - barW) / 2;
         const y = 14;
@@ -133,9 +133,9 @@ window.Bastion.Renderer = (() => {
         ctx.fillStyle = "#94a3b8";
         ctx.font = "600 11px 'Segoe UI', sans-serif";
         ctx.textAlign = "center";
-        const etiquetaJefe = (GameState.oleadaActual % 5 === 0) ? " · OLEADA DE JEFE" : "";
+        const etiquetaJefe = (GameState.oleadaActual % 5 === 0) ? " · JEFE" : "";
         ctx.fillText(
-            `Oleada ${GameState.oleadaActual} — Derrotados: ${GameState.enemigosDerrotadosOleada} / ${GameState.totalEnemigosOleada}${etiquetaJefe}`,
+            `Oleada ${GameState.oleadaActual} — ${GameState.enemigosDerrotadosOleada} / ${GameState.totalEnemigosOleada}${etiquetaJefe}`,
             canvasWidth / 2,
             y + 22
         );
@@ -190,9 +190,10 @@ window.Bastion.Renderer = (() => {
     }
 
     function renderizarArenaCombate() {
+        const arena = GameState.arena;
         const w = canvas.width;
         const h = canvas.height;
-        const zonaBastionY = 375;
+        const zonaBastionY = arena.zonaBastionY;
 
         const gradArena = ctx.createLinearGradient(0, 0, 0, h);
         gradArena.addColorStop(0, "#0b0d13");
@@ -216,21 +217,24 @@ window.Bastion.Renderer = (() => {
             ctx.stroke();
         }
 
+        // Carriles guía adaptados al ancho móvil o escritorio
         ctx.fillStyle = "rgba(255, 255, 255, 0.015)";
-        [310, 395, 480, 565, 650].forEach(cx => {
+        arena.carrilesX.forEach(cx => {
             ctx.fillRect(cx - 22, 0, 44, zonaBastionY);
         });
 
+        // Zona inferior del Bastión
         ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
         ctx.fillRect(0, zonaBastionY, w, h - zonaBastionY);
 
+        const margenLinea = arena.esMovil ? 24 : 160;
         ctx.save();
         ctx.setLineDash([8, 6]);
         ctx.strokeStyle = "rgba(56, 189, 248, 0.35)";
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(160, zonaBastionY);
-        ctx.lineTo(w - 160, zonaBastionY);
+        ctx.moveTo(margenLinea, zonaBastionY);
+        ctx.lineTo(w - margenLinea, zonaBastionY);
         ctx.stroke();
         ctx.restore();
 

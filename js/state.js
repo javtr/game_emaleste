@@ -6,14 +6,19 @@ window.Bastion.State = (() => {
     const {
         CATALOGO_ARMAS,
         CATALOGO_ARMADURAS,
+        MOBILE_BREAKPOINT,
         RAYO_COOLDOWN_SEGUNDOS,
         RAYO_COSTO_BASE,
-        RAYO_COSTO_INCREMENTO
+        RAYO_COSTO_INCREMENTO,
+        obtenerConfigArena
     } = window.Bastion.Config;
+
+    const configInicial = obtenerConfigArena(window.innerWidth <= MOBILE_BREAKPOINT);
 
     const GameState = {
         vistaActual: "COMBATE",        // "COMBATE" | "PREPARACION"
         panelPreparacionAbierto: null, // null | "IZQUIERDA" | "DERECHA"
+        arena: { ...configInicial },
         monedas: 0,
         oleadaActual: 1,
         autoAvanzar: true,
@@ -25,8 +30,8 @@ window.Bastion.State = (() => {
         flashPantallaRayo: 0,
 
         heroe: {
-            x: 480,
-            y: 435,
+            x: configInicial.ancho / 2,
+            y: configInicial.heroeY,
             hpActual: 120,
             hpMax: 120,
             dano: 12,
@@ -65,7 +70,41 @@ window.Bastion.State = (() => {
         rayosVisuales: []
     };
 
-    // Curvas de costos equilibradas
+    function ajustarDimensionesArena() {
+        const esMovil = window.innerWidth <= MOBILE_BREAKPOINT;
+        const nuevaConfig = obtenerConfigArena(esMovil);
+        const anchoAnterior = GameState.arena.ancho;
+        const altoAnterior = GameState.arena.alto;
+
+        GameState.arena = { ...nuevaConfig };
+
+        const canvas = document.getElementById("gameCanvas");
+        if (canvas) {
+            canvas.width = nuevaConfig.ancho;
+            canvas.height = nuevaConfig.alto;
+        }
+
+        // Reubicar proporcionalmente héroe y enemigos si cambió la orientación/tamaño
+        if (anchoAnterior > 0 && altoAnterior > 0 && (anchoAnterior !== nuevaConfig.ancho || altoAnterior !== nuevaConfig.alto)) {
+            const h = GameState.heroe;
+            const ratioX = h.x / anchoAnterior;
+            h.x = Math.max(nuevaConfig.margenHeroe, Math.min(nuevaConfig.ancho - nuevaConfig.margenHeroe, ratioX * nuevaConfig.ancho));
+            h.y = nuevaConfig.heroeY;
+
+            for (const enemigo of GameState.enemigosActivos) {
+                enemigo.x = (enemigo.x / anchoAnterior) * nuevaConfig.ancho;
+                enemigo.y = (enemigo.y / altoAnterior) * nuevaConfig.alto;
+            }
+
+            for (const enemigoCola of GameState.colaSpawnEnemigos) {
+                enemigoCola.x = (enemigoCola.x / anchoAnterior) * nuevaConfig.ancho;
+            }
+        } else {
+            GameState.heroe.x = nuevaConfig.ancho / 2;
+            GameState.heroe.y = nuevaConfig.heroeY;
+        }
+    }
+
     function calcularCostoMejoraArma() {
         const h = GameState.heroe;
         return Math.floor(20 * Math.pow(1.42, h.armaNivel - 1) * Math.pow(2.8, h.armaTier));
@@ -88,7 +127,6 @@ window.Bastion.State = (() => {
         return Math.floor(30 * Math.pow(1.48, GameState.heroe.rayoNivel - 1));
     }
 
-    // Costo de invocación del Rayo: 5 monedas en el 1er uso, +5 por cada uso acumulado
     function calcularCostoUsoRayo() {
         return RAYO_COSTO_BASE + (GameState.heroe.rayoUsos * RAYO_COSTO_INCREMENTO);
     }
@@ -122,6 +160,7 @@ window.Bastion.State = (() => {
 
     return {
         GameState,
+        ajustarDimensionesArena,
         calcularCostoMejoraArma,
         calcularCostoMejoraArmadura,
         calcularCostoMejoraBotas,

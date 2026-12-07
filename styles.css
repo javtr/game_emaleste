@@ -172,6 +172,7 @@ button, label, input {
 
 .canvas-wrapper {
     position: relative;
+    width: 100%;
     background-color: var(--bg-panel);
     border: 1px solid var(--border-subtle);
     border-radius: 10px;
@@ -355,7 +356,6 @@ button, label, input {
     min-height: 440px;
 }
 
-/* Núcleo Central del Héroe */
 .hero-pedestal-card {
     width: 100%;
     max-width: 440px;
@@ -382,7 +382,6 @@ button, label, input {
     color: var(--text-primary);
 }
 
-/* Fila Central: Botón Izquierdo + Canvas del Personaje + Botón Derecho */
 .hero-stage-row {
     width: 100%;
     display: flex;
@@ -448,7 +447,6 @@ button, label, input {
     text-align: center;
 }
 
-/* Indicador dorado cuando hay mejoras disponibles en esa rama */
 .wing-dot {
     position: absolute;
     top: 8px;
@@ -484,7 +482,6 @@ button, label, input {
     height: 100%;
 }
 
-/* Paneles Desplegables Izquierdo y Derecho */
 .side-drawer {
     width: 310px;
     background-color: var(--bg-panel);
@@ -539,7 +536,6 @@ button, label, input {
     border-color: var(--accent-red);
 }
 
-/* Caja de Poder Activo */
 .power-upgrade-box {
     width: 100%;
     background-color: rgba(15, 23, 42, 0.85);
@@ -734,7 +730,7 @@ button, label, input {
 }
 
 /* ========================================================================= */
-/* OPTIMIZACIÓN RESPONSIVA PARA DISPOSITIVOS MÓVILES                         */
+/* OPTIMIZACIÓN RESPONSIVA PARA DISPOSITIVOS MÓVILES (ARENA VERTICAL)        */
 /* ========================================================================= */
 @media (max-width: 820px) {
     .prep-hub-layout {
@@ -754,43 +750,76 @@ button, label, input {
     }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 680px) {
     body {
-        padding: 8px;
+        padding: 6px;
     }
 
     .app-container {
-        gap: 8px;
+        gap: 6px;
+        max-width: 460px;
     }
 
-    /* HUD en cuadrícula compacta de 2 columnas para celular */
+    /* HUD en 3 columnas compactas para dejar máxima altura al campo de batalla */
     .hud-header {
         display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        padding: 8px 12px;
-        gap: 8px 10px;
+        grid-template-columns: repeat(3, 1fr);
+        padding: 7px 10px;
+        gap: 6px 8px;
     }
 
     .hud-label {
-        font-size: 0.62rem;
+        font-size: 0.58rem;
     }
 
     .hud-value {
-        font-size: 0.88rem;
+        font-size: 0.8rem;
     }
 
     .coin-text {
-        font-size: 1.08rem;
+        font-size: 0.96rem;
+    }
+
+    .badge {
+        font-size: 0.62rem;
+        padding: 1px 6px;
     }
 
     .hud-controls {
         grid-column: 1 / -1;
         justify-content: space-between;
-        padding-top: 6px;
+        padding-top: 5px;
         border-top: 1px solid var(--border-subtle);
     }
 
-    /* Overlay de preparación adaptado a pantalla de celular */
+    .toggle-control {
+        font-size: 0.78rem;
+    }
+
+    .btn-danger-outline {
+        padding: 4px 8px;
+        font-size: 0.74rem;
+    }
+
+    /* Arena vertical amplia y cómoda en móvil */
+    #vista-combate {
+        gap: 6px;
+    }
+
+    .canvas-wrapper {
+        max-height: 64dvh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    #gameCanvas {
+        width: 100%;
+        height: auto;
+        max-height: 64dvh;
+        object-fit: contain;
+    }
+
     .btn-prep-trigger {
         padding: 12px 18px;
         font-size: 0.96rem;
@@ -800,23 +829,27 @@ button, label, input {
         font-size: 0.76rem;
     }
 
-    /* Botón de rayo más cómodo para el pulgar */
     .combat-skills-bar {
-        padding: 8px;
+        padding: 6px;
+    }
+
+    .btn-skill-lightning {
+        min-height: 48px;
     }
 
     .skill-content {
-        padding: 6px 10px;
+        min-height: 48px;
+        padding: 4px 10px;
     }
 
     .skill-title {
-        font-size: 0.86rem;
+        font-size: 0.84rem;
         flex-wrap: wrap;
         gap: 4px;
     }
 
     .skill-status {
-        font-size: 0.76rem;
+        font-size: 0.75rem;
     }
 
     /* Vista de preparación con botones laterales compactos */

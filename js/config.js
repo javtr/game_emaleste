@@ -3,7 +3,6 @@ window.Bastion = window.Bastion || {};
 window.Bastion.Config = (() => {
     "use strict";
 
-    // Costos de forja rebalanceados para progresión gradual por oleadas
     const CATALOGO_ARMAS = [
         { id: 0, nombre: "Espada de Madera",      danoBase: 12,   velAtaque: 1.10, costoCrafteo: 0,     color: "#b08968", largo: 34, brillo: false },
         { id: 1, nombre: "Espada de Hierro",      danoBase: 45,   velAtaque: 1.25, costoCrafteo: 280,   color: "#94a3b8", largo: 40, brillo: false },
@@ -27,8 +26,7 @@ window.Bastion.Config = (() => {
         "bastion_incremental_save_v2"
     ];
 
-    const ANCHO_ARENA = 960;
-    const ALTO_ARENA = 500;
+    const MOBILE_BREAKPOINT = 680;
     const ANCHO_PREVIEW = 210;
     const ALTO_PREVIEW = 215;
 
@@ -36,6 +34,29 @@ window.Bastion.Config = (() => {
     const RAYO_RADIO_IMPACTO = 95;
     const RAYO_COSTO_BASE = 5;
     const RAYO_COSTO_INCREMENTO = 5;
+
+    function obtenerConfigArena(esMovil) {
+        if (esMovil) {
+            return {
+                esMovil: true,
+                ancho: 420,
+                alto: 620,
+                zonaBastionY: 495,
+                heroeY: 555,
+                margenHeroe: 48,
+                carrilesX: [54, 132, 210, 288, 366]
+            };
+        }
+        return {
+            esMovil: false,
+            ancho: 960,
+            alto: 500,
+            zonaBastionY: 375,
+            heroeY: 435,
+            margenHeroe: 230,
+            carrilesX: [310, 395, 480, 565, 650]
+        };
+    }
 
     function formatearNumero(num) {
         if (num < 1000) return Math.floor(num).toString();
@@ -52,14 +73,14 @@ window.Bastion.Config = (() => {
         CATALOGO_ARMADURAS,
         STORAGE_KEY,
         LEGACY_STORAGE_KEYS,
-        ANCHO_ARENA,
-        ALTO_ARENA,
+        MOBILE_BREAKPOINT,
         ANCHO_PREVIEW,
         ALTO_PREVIEW,
         RAYO_COOLDOWN_SEGUNDOS,
         RAYO_RADIO_IMPACTO,
         RAYO_COSTO_BASE,
         RAYO_COSTO_INCREMENTO,
+        obtenerConfigArena,
         formatearNumero
     };
 })();

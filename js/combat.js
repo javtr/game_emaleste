@@ -5,7 +5,6 @@ window.Bastion.Combat = (() => {
 
     const {
         CATALOGO_ARMAS,
-        ANCHO_ARENA,
         ANCHO_PREVIEW,
         ALTO_PREVIEW,
         RAYO_RADIO_IMPACTO,
@@ -20,9 +19,6 @@ window.Bastion.Combat = (() => {
 
     const { guardarPartida } = window.Bastion.Storage;
 
-    // =========================================================================
-    // EFECTOS VISUALES (PARTÍCULAS Y TEXTOS FLOTANTES)
-    // =========================================================================
     function crearParticulas(x, y, color, cantidad) {
         for (let i = 0; i < cantidad; i++) {
             const angulo = Math.random() * Math.PI * 2;
@@ -114,18 +110,16 @@ window.Bastion.Combat = (() => {
         }
     }
 
-    // =========================================================================
-    // OLEADAS Y COMBATE (ECONOMÍA REBALANCEADA)
-    // =========================================================================
     function prepararOleada(numeroOleada) {
         const cantidad = 3 + Math.floor(numeroOleada * 1.25);
+        const arena = GameState.arena;
         GameState.colaSpawnEnemigos = [];
         GameState.enemigosActivos = [];
         GameState.totalEnemigosOleada = cantidad;
         GameState.enemigosDerrotadosOleada = 0;
         GameState.temporizadorSpawn = 0.2;
 
-        const carrilesX = [310, 395, 480, 565, 650];
+        const carrilesX = arena.carrilesX;
 
         for (let i = 1; i <= cantidad; i++) {
             const esJefe = (numeroOleada % 5 === 0) && (i === cantidad);
@@ -134,7 +128,7 @@ window.Bastion.Combat = (() => {
             let multHp = 1.0;
             let multDano = 1.0;
             let multMonedas = 1.0;
-            let velocidad = 80;
+            let velocidad = arena.esMovil ? 92 : 80;
             let radio = 18;
             let color = "#f97316";
             let tipo = "normal";
@@ -143,7 +137,7 @@ window.Bastion.Combat = (() => {
                 multHp = 3.6;
                 multDano = 1.55;
                 multMonedas = 3.0;
-                velocidad = 48;
+                velocidad = arena.esMovil ? 54 : 48;
                 radio = 32;
                 color = "#ef4444";
                 tipo = "jefe";
@@ -151,7 +145,7 @@ window.Bastion.Combat = (() => {
                 multHp = 1.85;
                 multDano = 1.2;
                 multMonedas = 1.5;
-                velocidad = 62;
+                velocidad = arena.esMovil ? 70 : 62;
                 radio = 24;
                 color = "#a855f7";
                 tipo = "tanque";
@@ -159,13 +153,12 @@ window.Bastion.Combat = (() => {
 
             const hpMax = 30 * Math.pow(1.18, numeroOleada - 1) * multHp;
             const dano = 6 * Math.pow(1.12, numeroOleada - 1) * multDano;
-            // Recompensa rebalanceada: base 6 y crecimiento 1.105 por oleada
             const recompensaMonedas = Math.max(3, Math.floor(6 * Math.pow(1.105, numeroOleada - 1) * multMonedas));
 
             const carrilAleatorio = carrilesX[Math.floor(Math.random() * carrilesX.length)];
 
             GameState.colaSpawnEnemigos.push({
-                x: esJefe ? ANCHO_ARENA / 2 : carrilAleatorio,
+                x: esJefe ? arena.ancho / 2 : carrilAleatorio,
                 y: -35,
                 radio,
                 hpMax,
@@ -258,7 +251,6 @@ window.Bastion.Combat = (() => {
         const costoUso = calcularCostoUsoRayo();
         if (GameState.monedas < costoUso) return;
 
-        // Descontar monedas y aumentar el costo del siguiente uso en +5
         GameState.monedas -= costoUso;
         h.rayoUsos += 1;
         crearTextoFlotante(h.x, h.y - 68, `-${formatearNumero(costoUso)} Monedas`, "#fbbf24", 14);
@@ -346,6 +338,7 @@ window.Bastion.Combat = (() => {
     function actualizarLogica(dt) {
         GameState.tiempoGlobal += dt;
         const h = GameState.heroe;
+        const arena = GameState.arena;
 
         if (h.animacionGolpe > 0) h.animacionGolpe = Math.max(0, h.animacionGolpe - dt);
         if (h.flashDano > 0) h.flashDano = Math.max(0, h.flashDano - dt);
@@ -366,8 +359,9 @@ window.Bastion.Combat = (() => {
         actualizarParticulasPreview(dt);
 
         if (GameState.estadoOleada === "PREPARACION") {
-            const centroX = ANCHO_ARENA / 2;
+            const centroX = arena.ancho / 2;
             h.x += (centroX - h.x) * Math.min(1, dt * 6);
+            h.y = arena.heroeY;
             actualizarEfectosVisuales(dt);
             return;
         }
@@ -397,7 +391,7 @@ window.Bastion.Combat = (() => {
             }
         }
 
-        const lineaInferiorY = 375;
+        const lineaInferiorY = arena.zonaBastionY;
 
         for (let i = 0; i < GameState.enemigosActivos.length; i++) {
             const enemigo = GameState.enemigosActivos[i];
@@ -453,8 +447,9 @@ window.Bastion.Combat = (() => {
             });
 
             const objetivo = GameState.enemigosActivos[0];
-            const targetX = Math.max(230, Math.min(ANCHO_ARENA - 230, objetivo.x));
+            const targetX = Math.max(arena.margenHeroe, Math.min(arena.ancho - arena.margenHeroe, objetivo.x));
             h.x += (targetX - h.x) * Math.min(1, dt * h.velMovimiento);
+            h.y = arena.heroeY;
 
             const distAlObjetivo = Math.hypot(h.x - objetivo.x, h.y - objetivo.y);
             const alcanceArma = 68 + objetivo.radio;

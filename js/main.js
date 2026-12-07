@@ -1,7 +1,7 @@
 (() => {
     "use strict";
 
-    const { GameState, recalcularEstadisticasHeroe } = window.Bastion.State;
+    const { GameState, ajustarDimensionesArena, recalcularEstadisticasHeroe } = window.Bastion.State;
     const { cargarPartida } = window.Bastion.Storage;
     const { prepararOleada, actualizarLogica } = window.Bastion.Combat;
     const { renderizarArenaCombate, renderizarPreviewHeroe } = window.Bastion.Renderer;
@@ -25,6 +25,9 @@
     }
 
     function iniciar() {
+        ajustarDimensionesArena();
+        window.addEventListener("resize", ajustarDimensionesArena);
+
         cargarPartida();
         recalcularEstadisticasHeroe(true);
 
