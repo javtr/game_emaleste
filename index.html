@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0e1015">
+    <title>Bastión Incremental — Defensa por Oleadas</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Barra Superior Persistente (HUD) -->
+        <header class="hud-header">
+            <div class="hud-stat coins-box">
+                <span class="hud-label">MONEDAS</span>
+                <span id="ui-monedas" class="hud-value coin-text">0</span>
+            </div>
+
+            <div class="hud-stat wave-box">
+                <span class="hud-label">OLEADA</span>
+                <div class="wave-row">
+                    <span id="ui-oleada" class="hud-value">1</span>
+                    <span id="ui-estado-oleada" class="badge badge-combat">En combate</span>
+                </div>
+            </div>
+
+            <div class="hud-stat">
+                <span class="hud-label">ATAQUE / VEL.</span>
+                <span id="ui-stats-atk" class="hud-value">12 DMG · 1.10/s</span>
+            </div>
+
+            <div class="hud-stat">
+                <span class="hud-label">VIDA / MITIGACIÓN</span>
+                <span id="ui-stats-def" class="hud-value">120 HP · 5% Red.</span>
+            </div>
+
+            <div class="hud-stat">
+                <span class="hud-label">CRÍTICO / BONUS</span>
+                <span id="ui-stats-extra" class="hud-value">5% Crit · +0% Mon.</span>
+            </div>
+
+            <div class="hud-controls">
+                <label class="toggle-control" title="Si se desactiva, repetirás la misma oleada al pulsar Iniciar para acumular monedas">
+                    <input type="checkbox" id="chk-auto-avanzar" checked>
+                    <span>Subir oleada</span>
+                </label>
+
+                <button id="btn-reiniciar" class="btn-danger-outline" title="Borrar partida guardada">
+                    Reiniciar
+                </button>
+            </div>
+        </header>
+
+        <!-- =============================================================== -->
+        <!-- VISTA 1: ARENA DE COMBATE                                       -->
+        <!-- =============================================================== -->
+        <section id="vista-combate" class="view-section">
+            <div class="canvas-wrapper">
+                <canvas id="gameCanvas" width="960" height="500"></canvas>
+
+                <!-- Botón interactivo de Fase de Preparación al terminar oleada -->
+                <div id="overlay-preparacion" class="prep-overlay hidden">
+                    <p id="ui-resumen-oleada" class="overlay-subtitle">¡Oleada completada!</p>
+                    <button id="btn-ir-preparacion" class="btn-prep-trigger">
+                        🛠️ FASE DE PREPARACIÓN
+                    </button>
+                    <span class="overlay-hint">Pulsa para mejorar tu equipo y poderes antes del siguiente asalto</span>
+                </div>
+            </div>
+
+            <!-- Barra Inferior de Poderes Activos en Combate -->
+            <div class="combat-skills-bar">
+                <button id="btn-usar-rayo" class="btn-skill-lightning" disabled>
+                    <div id="ui-rayo-progreso" class="skill-cooldown-fill"></div>
+                    <div class="skill-content">
+                        <span class="skill-title">⚡ INVOCAR RAYO <span id="ui-rayo-costo-tag" class="skill-cost-pill">5 Mon.</span></span>
+                        <span id="ui-rayo-estado" class="skill-status">Esperando enemigos...</span>
+                    </div>
+                </button>
+            </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- VISTA 2: PREPARACIÓN COMPACTA (HÉROE + DOS BOTONES LATERALES)   -->
+        <!-- =============================================================== -->
+        <section id="vista-preparacion" class="view-section hidden">
+            <div class="prep-hub-layout">
+                <!-- PANEL DESPLEGABLE IZQUIERDO (ARMAS Y BOTAS) -->
+                <aside id="panel-mejoras-izq" class="side-drawer hidden">
+                    <div class="drawer-header">
+                        <span class="tier-tag">MEJORAS DE OFENSIVA</span>
+                        <button id="btn-cerrar-izq" class="btn-close-drawer" title="Cerrar panel">✕</button>
+                    </div>
+
+                    <!-- Tarjeta de Arma -->
+                    <article class="card">
+                        <div class="card-header">
+                            <div>
+                                <span class="tier-tag" id="ui-arma-tier">TIER 1</span>
+                                <h2 id="ui-arma-nombre">Espada de Madera +1</h2>
+                            </div>
+                            <div class="color-swatch" id="ui-arma-swatch"></div>
+                        </div>
+
+                        <p class="card-stats" id="ui-arma-detalle">Daño: 12 | Base Vel: 1.10/s</p>
+
+                        <div class="card-actions">
+                            <button id="btn-mejorar-arma" class="btn btn-upgrade">
+                                <span class="btn-title">Mejorar Arma (+25% Daño)</span>
+                                <span class="btn-cost" id="ui-costo-mejora-arma">20 Monedas</span>
+                            </button>
+
+                            <button id="btn-craftear-arma" class="btn btn-craft">
+                                <span class="btn-title" id="ui-titulo-craft-arma">Forjar Espada de Hierro</span>
+                                <span class="btn-cost" id="ui-costo-craft-arma">280 Monedas</span>
+                            </button>
+                        </div>
+                    </article>
+
+                    <!-- Tarjeta de Botas -->
+                    <article class="card">
+                        <div class="card-header">
+                            <div>
+                                <span class="tier-tag tag-cyan">MOVILIDAD Y CADENCIA</span>
+                                <h2 id="ui-botas-nombre">Botas de Explorador Nv. 1</h2>
+                            </div>
+                            <div class="icon-badge">⚡</div>
+                        </div>
+
+                        <p class="card-stats" id="ui-botas-detalle">Vel. Ataque: +0% | Agilidad: +0%</p>
+
+                        <div class="card-actions">
+                            <button id="btn-mejorar-botas" class="btn btn-upgrade">
+                                <span class="btn-title">Mejorar Botas (+4% Vel. Atq)</span>
+                                <span class="btn-cost" id="ui-costo-mejora-botas">28 Monedas</span>
+                            </button>
+                        </div>
+                    </article>
+                </aside>
+
+                <!-- NÚCLEO CENTRAL: PERSONAJE FLANQUEADO POR LOS DOS BOTONES -->
+                <div class="hero-pedestal-card">
+                    <div class="pedestal-header">
+                        <span class="tier-tag tag-amber">SANTUARIO DE PREPARACIÓN</span>
+                        <h3>Elige una rama de mejora</h3>
+                    </div>
+
+                    <div class="hero-stage-row">
+                        <!-- Botón Izquierdo -->
+                        <button id="btn-toggle-izq" class="btn-wing-branch wing-left" title="Abrir mejoras de Arma y Botas">
+                            <span class="wing-dot"></span>
+                            <span class="wing-icon">⚔️</span>
+                            <span class="wing-title">Ofensiva</span>
+                            <span class="wing-sub">Arma · Botas</span>
+                        </button>
+
+                        <!-- Vista Previa del Personaje -->
+                        <div class="hero-preview-box">
+                            <canvas id="heroPreviewCanvas" width="210" height="215"></canvas>
+                        </div>
+
+                        <!-- Botón Derecho -->
+                        <button id="btn-toggle-der" class="btn-wing-branch wing-right" title="Abrir mejoras de Armadura y Amuleto">
+                            <span class="wing-dot"></span>
+                            <span class="wing-icon">🛡️</span>
+                            <span class="wing-title">Defensa</span>
+                            <span class="wing-sub">Armadura · Botín</span>
+                        </button>
+                    </div>
+
+                    <!-- Poder Activo: Rayo Celestial -->
+                    <div class="power-upgrade-box">
+                        <div class="power-header">
+                            <span class="tier-tag tag-electric">PODER ACTIVO (5s CD · +5 MON/USO)</span>
+                            <h4 id="ui-rayo-nombre">Rayo Celestial Nv. 1</h4>
+                        </div>
+                        <p class="power-stats" id="ui-rayo-detalle">Impacto: 45 DMG · Área: 22 DMG · Costo uso: 5 Mon.</p>
+                        <button id="btn-mejorar-rayo" class="btn btn-power">
+                            <span class="btn-title">Potenciar Rayo (+38% Daño)</span>
+                            <span class="btn-cost" id="ui-costo-mejora-rayo">30 Monedas</span>
+                        </button>
+                    </div>
+
+                    <button id="btn-iniciar-oleada" class="btn-start-wave">
+                        ▶ Iniciar Oleada 1
+                    </button>
+                </div>
+
+                <!-- PANEL DESPLEGABLE DERECHO (ARMADURA Y AMULETO) -->
+                <aside id="panel-mejoras-der" class="side-drawer hidden">
+                    <div class="drawer-header">
+                        <span class="tier-tag tag-gold">MEJORAS DE DEFENSA Y BOTÍN</span>
+                        <button id="btn-cerrar-der" class="btn-close-drawer" title="Cerrar panel">✕</button>
+                    </div>
+
+                    <!-- Tarjeta de Armadura -->
+                    <article class="card">
+                        <div class="card-header">
+                            <div>
+                                <span class="tier-tag" id="ui-armadura-tier">TIER 1</span>
+                                <h2 id="ui-armadura-nombre">Túnica de Cuero +1</h2>
+                            </div>
+                            <div class="color-swatch" id="ui-armadura-swatch"></div>
+                        </div>
+
+                        <p class="card-stats" id="ui-armadura-detalle">Vida Máx: 120 | Defensa: 5</p>
+
+                        <div class="card-actions">
+                            <button id="btn-mejorar-armadura" class="btn btn-upgrade">
+                                <span class="btn-title">Reforzar Armadura (+25% HP)</span>
+                                <span class="btn-cost" id="ui-costo-mejora-armadura">20 Monedas</span>
+                            </button>
+
+                            <button id="btn-craftear-armadura" class="btn btn-craft">
+                                <span class="btn-title" id="ui-titulo-craft-armadura">Forjar Cota de Malla</span>
+                                <span class="btn-cost" id="ui-costo-craft-armadura">220 Monedas</span>
+                            </button>
+                        </div>
+                    </article>
+
+                    <!-- Tarjeta de Amuleto -->
+                    <article class="card">
+                        <div class="card-header">
+                            <div>
+                                <span class="tier-tag tag-gold">CRÍTICO Y BOTÍN</span>
+                                <h2 id="ui-amuleto-nombre">Amuleto Antiguo Nv. 1</h2>
+                            </div>
+                            <div class="icon-badge">🪙</div>
+                        </div>
+
+                        <p class="card-stats" id="ui-amuleto-detalle">Crítico (x2): 5% | Monedas: +0%</p>
+
+                        <div class="card-actions">
+                            <button id="btn-mejorar-amuleto" class="btn btn-upgrade">
+                                <span class="btn-title">Pulir Amuleto (+3% Crit / +5% Mon.)</span>
+                                <span class="btn-cost" id="ui-costo-mejora-amuleto">35 Monedas</span>
+                            </button>
+                        </div>
+                    </article>
+                </aside>
+            </div>
+        </section>
+    </div>
+
+    <!-- Carga modular ordenada -->
+    <script src="js/config.js"></script>
+    <script src="js/state.js"></script>
+    <script src="js/storage.js"></script>
+    <script src="js/combat.js"></script>
+    <script src="js/renderer.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>
